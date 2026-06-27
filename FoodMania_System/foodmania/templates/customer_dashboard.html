@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% block title %}My Orders — The Food Mania{% endblock %}
+{% block extra_css %}
+.order-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:20px; margin-bottom:16px; }
+.order-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px; }
+.order-id { font-size:1rem; font-weight:700; color:#fff; }
+.order-time { color:var(--text-muted); font-size:0.8rem; margin-top:2px; }
+.order-items { color:var(--text-muted); font-size:0.85rem; margin-bottom:12px; }
+.order-footer { display:flex; justify-content:space-between; align-items:center; }
+.order-amount { font-weight:700; color:var(--secondary); }
+{% endblock %}
+{% block content %}
+<div class="page">
+  <h1 class="page-title">📦 My Orders</h1>
+  <p class="page-subtitle">Track your active and past orders</p>
+
+  {% if active_orders %}
+  <h2 style="font-size:1.1rem;font-weight:700;color:#fff;margin-bottom:16px;">🔄 Active Orders</h2>
+  {% for order in active_orders %}
+  <div class="order-card" style="border-color:{% if order.is_overdue %}var(--danger){% else %}var(--border){% endif %};">
+    <div class="order-header">
+      <div>
+        <div class="order-id">Order #{{ order.short_id }}</div>
+        <div class="order-time">{{ order.created_at|date:"d M Y, H:i" }} · {{ order.delivery_area }}</div>
+      </div>
+      <span class="badge badge-{{ order.status }}">
+        {% if order.status == 'pending' %}⏳
+        {% elif order.status == 'confirmed' %}✅
+        {% elif order.status == 'preparing' %}👨‍🍳
+        {% elif order.status == 'out_for_delivery' %}🛵
+        {% elif order.status == 'delivered' %}✅
+        {% elif order.status == 'cancelled' %}❌
+        {% endif %}
+        {{ order.get_status_display }}
+      </span>
+    </div>
+
+    <div class="order-items">
+      {% for item in order.items.all %}{{ item.quantity }}× {{ item.product.name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+    </div>
+
+    {% if order.status not in 'delivered,cancelled' %}
+    <!-- Delivery timer -->
+    <div style="margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;font-size:0.8rem;color:var(--text-muted);margin-bottom:4px;">
+        <span>⏱️ Estimated delivery</span>
+        <span id="timer-{{ order.pk }}" style="font-weight:600;color:{% if order.is_overdue %}var(--danger){% else %}var(--success){% endif %};">
+          {% if order.is_overdue %}OVERDUE{% else %}{{ order.minutes_remaining }} min remaining{% endif %}
+        </span>
+      </div>
+      <div class="progress">
+        <div class="progress-bar {% if order.is_overdue %}overdue{% endif %}" id="bar-{{ order.pk }}" style="width:{{ order.minutes_remaining }}%;"></div>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="order-footer">
+      <div class="order-amount">TSh {{ order.total_amount|floatformat:"0" }}</div>
+      <div style="display:flex;gap:8px;">
+        <a href="{% url 'order_detail' order.pk %}" class="btn btn-outline btn-sm">View Details</a>
+        {% if order.can_be_cancelled_by_customer %}
+        <form method="post" action="{% url 'cancel_order' order.pk %}" style="display:inline;" onsubmit="return confirm('Cancel this order?')">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-danger btn-sm">Cancel Order</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+  {% else %}
+  <div style="text-align:center;padding:40px;color:var(--text-muted);">
+    <div style="font-size:3rem;margin-bottom:12px;">📭</div>
+    <p>No active orders. <a href="{% url 'home' %}" style="color:var(--primary);">Order now!</a></p>
+  </div>
+  {% endif %}
+
+  {% if past_orders %}
+  <h2 style="font-size:1.1rem;font-weight:700;color:#fff;margin:32px 0 16px;">📜 Order History</h2>
+  {% for order in past_orders %}
+  <div class="order-card" style="opacity:0.7;">
+    <div class="order-header">
+      <div>
+        <div class="order-id">Order #{{ order.short_id }}</div>
+        <div class="order-time">{{ order.created_at|date:"d M Y, H:i" }} · {{ order.delivery_area }}</div>
+      </div>
+      <span class="badge badge-{{ order.status }}">{{ order.get_status_display }}</span>
+    </div>
+    <div class="order-footer">
+      <div class="order-amount">TSh {{ order.total_amount|floatformat:"0" }}</div>
+      <a href="{% url 'order_detail' order.pk %}" class="btn btn-outline btn-sm">View</a>
+    </div>
+  </div>
+  {% endfor %}
+  {% endif %}
+</div>
+{% endblock %}

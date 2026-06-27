@@ -1,0 +1,239 @@
+{% extends 'base.html' %}
+{% block title %}Checkout — The Food Mania{% endblock %}
+
+{% block extra_css %}
+.checkout-grid { display:grid; grid-template-columns:1fr 380px; gap:24px; align-items:start; }
+@media(max-width:768px) { .checkout-grid { grid-template-columns:1fr; } }
+.order-summary { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:24px; position:sticky; top:80px; }
+.summary-item { display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--border); font-size:0.9rem; }
+.summary-fee-row { display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--border); font-size:0.9rem; color:var(--text-muted); }
+.summary-total { display:flex; justify-content:space-between; padding-top:16px; font-weight:700; font-size:1.1rem; color:#fff; }
+.empty-cart { text-align:center; padding:32px 0; color:var(--text-muted); }
+.empty-cart a { color:var(--primary); text-decoration:none; font-weight:600; }
+{% endblock %}
+
+{% block content %}
+<div class="page">
+  <h1 class="page-title">🛒 Checkout</h1>
+  <p class="page-subtitle">Complete your order details below.</p>
+
+  <div class="checkout-grid">
+
+    <form method="post" id="checkout-form">
+      {% csrf_token %}
+      <input type="hidden" name="cart_data" id="cart-data-input">
+      <input type="hidden" name="amount" id="amount-input">
+
+      <div class="card" style="margin-bottom:20px;">
+        <h3 style="font-size:1.1rem;font-weight:700;margin-bottom:16px;color:#fff;">📍 Delivery Details</h3>
+
+        <div class="form-group">
+          <label>Delivery Area (Dodoma Mjini only)</label>
+          <select name="delivery_area" id="delivery-area-select" class="form-control" required>
+            <option value="">-- Select your area --</option>
+            {% for area in areas %}
+            <option value="{{ area }}">{{ area }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Full Delivery Address</label>
+          <textarea name="delivery_address" class="form-control" rows="3"
+            placeholder="e.g. Nyumba Na. 15, Mtaa wa Makulu, karibu na Soko..." required></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>Special Notes (optional)</label>
+          <textarea name="notes" class="form-control" rows="2"
+            placeholder="Any special instructions for delivery..."></textarea>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:20px;background:rgba(46,204,113,0.05);border-color:rgba(46,204,113,0.2);">
+        <h3 style="font-size:1rem;font-weight:700;color:var(--success);margin-bottom:8px;">💵 Payment</h3>
+        <p style="color:var(--text-muted);font-size:0.9rem;">Cash on Delivery — Pay when your order arrives</p>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg" style="width:100%;" id="place-order-btn">
+        Place Order →
+      </button>
+    </form>
+
+    <div class="order-summary">
+      <h3 style="font-size:1.1rem;font-weight:700;margin-bottom:16px;color:#fff;">📋 Order Summary</h3>
+      <div id="summary-items"></div>
+
+      <!-- Subtotal row -->
+      <div class="summary-fee-row" id="subtotal-row" style="display:none;">
+        <span>Food Subtotal</span>
+        <span>TSh <span id="summary-subtotal">0</span></span>
+      </div>
+
+      <!-- Delivery fee row -->
+      <div class="summary-fee-row" id="fee-row">
+        <span>🛵 Delivery Fee
+          <span id="fee-area-label" style="font-size:0.78rem;color:var(--text-muted);"></span>
+        </span>
+        <span id="fee-display" style="color:var(--warning);">Select area</span>
+      </div>
+
+      <!-- Grand total -->
+      <div class="summary-total">
+        <span>Total</span>
+        <span style="color:var(--secondary);">TSh <span id="summary-total">0</span></span>
+      </div>
+
+      <p style="color:var(--text-muted);font-size:0.8rem;margin-top:12px;">
+        ⏱️ Delivery time calculated from Makulu based on your area
+      </p>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Delivery fees passed from Django
+const DELIVERY_FEES = {{ delivery_fees|safe }};
+const DEFAULT_FEE = {{ default_fee }};
+
+function getCart() {
+  try { return JSON.parse(localStorage.getItem('fm_cart') || '{}'); } catch(e) { return {}; }
+}
+
+// FIX: checkout previously had no way to remove or adjust an item — once
+// you got here, the cart was effectively locked. These reuse the same
+// localStorage key and keep the sidebar badge (from base.html) in sync.
+function incQty(id) {
+  const cart = getCart();
+  if (cart[id]) { cart[id].qty = (parseInt(cart[id].qty) || 0) + 1; localStorage.setItem('fm_cart', JSON.stringify(cart)); }
+  if (typeof updateCartDisplay === 'function') updateCartDisplay();
+  renderSummary();
+}
+
+function decQty(id) {
+  const cart = getCart();
+  if (cart[id]) {
+    cart[id].qty = (parseInt(cart[id].qty) || 0) - 1;
+    if (cart[id].qty <= 0) delete cart[id];
+    localStorage.setItem('fm_cart', JSON.stringify(cart));
+  }
+  if (typeof updateCartDisplay === 'function') updateCartDisplay();
+  renderSummary();
+}
+
+function removeItem(id) {
+  const cart = getCart();
+  delete cart[id];
+  localStorage.setItem('fm_cart', JSON.stringify(cart));
+  if (typeof updateCartDisplay === 'function') updateCartDisplay();
+  renderSummary();
+}
+
+function getSelectedFee() {
+  const area = document.getElementById('delivery-area-select').value;
+  if (!area) return null;
+  return (DELIVERY_FEES[area] !== undefined) ? DELIVERY_FEES[area] : DEFAULT_FEE;
+}
+
+function renderSummary() {
+  const cart = getCart();
+  const entries = Object.entries(cart);
+  let html = '';
+  let foodSubtotal = 0;
+
+  for (const [id, item] of entries) {
+    const qty = parseInt(item.qty) || 0;
+    const price = parseFloat(item.price) || 0;
+    const sub = price * qty;
+    foodSubtotal += sub;
+    html += `
+      <div class="summary-item" style="align-items:center;">
+        <span>${item.name}</span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button type="button" onclick="decQty('${id}')" style="width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,0.08);border:none;color:#fff;cursor:pointer;font-size:0.9rem;line-height:1;">−</button>
+          <span style="min-width:18px;text-align:center;font-weight:600;">${qty}</span>
+          <button type="button" onclick="incQty('${id}')" style="width:24px;height:24px;border-radius:50%;background:var(--primary);border:none;color:#fff;cursor:pointer;font-size:0.9rem;line-height:1;">+</button>
+          <span style="color:var(--secondary);font-weight:600;min-width:80px;text-align:right;">TSh ${sub.toLocaleString()}</span>
+          <button type="button" onclick="removeItem('${id}')" title="Remove item" style="width:24px;height:24px;border-radius:50%;background:rgba(231,76,60,0.15);border:none;color:var(--danger);cursor:pointer;font-size:0.85rem;line-height:1;">✕</button>
+        </div>
+      </div>`;
+  }
+
+  const btn = document.getElementById('place-order-btn');
+
+  if (entries.length === 0) {
+    html = `<div class="empty-cart">
+      <div style="font-size:2.5rem;margin-bottom:12px;">🛒</div>
+      <p>Your cart is empty.</p>
+      <a href="/">← Back to Menu</a>
+    </div>`;
+    btn.disabled = true;
+    btn.style.opacity = '0.5';
+    btn.textContent = 'Cart is Empty';
+    document.getElementById('subtotal-row').style.display = 'none';
+    document.getElementById('summary-subtotal').textContent = '0';
+    document.getElementById('summary-total').textContent = '0';
+    document.getElementById('fee-display').textContent = 'Select area';
+    document.getElementById('fee-area-label').textContent = '';
+  } else {
+    btn.disabled = false;
+    btn.style.opacity = '1';
+    btn.textContent = 'Place Order →';
+    document.getElementById('subtotal-row').style.display = 'flex';
+    document.getElementById('summary-subtotal').textContent = foodSubtotal.toLocaleString();
+
+    const fee = getSelectedFee();
+    if (fee === null) {
+      document.getElementById('fee-display').textContent = 'Select area';
+      document.getElementById('fee-area-label').textContent = '';
+      document.getElementById('summary-total').textContent = foodSubtotal.toLocaleString();
+    } else {
+      const area = document.getElementById('delivery-area-select').value;
+      document.getElementById('fee-display').innerHTML = `<span style="color:var(--warning);font-weight:600;">TSh ${fee.toLocaleString()}</span>`;
+      document.getElementById('fee-area-label').textContent = ` (${area})`;
+      document.getElementById('summary-total').textContent = (foodSubtotal + fee).toLocaleString();
+    }
+  }
+
+  document.getElementById('summary-items').innerHTML = html;
+
+  // Keep hidden inputs in sync
+  const fee = getSelectedFee() || 0;
+  document.getElementById('cart-data-input').value = JSON.stringify(cart);
+  document.getElementById('amount-input').value = foodSubtotal + fee;
+}
+
+// Update summary when area changes
+document.getElementById('delivery-area-select').addEventListener('change', renderSummary);
+
+// Initial render
+renderSummary();
+
+// On submit: validate, refresh inputs, clear cart
+document.getElementById('checkout-form').addEventListener('submit', function(e) {
+  const cart = getCart();
+  if (Object.keys(cart).length === 0) {
+    e.preventDefault();
+    alert('Your cart is empty! Please add items before checking out.');
+    return;
+  }
+  const area = document.getElementById('delivery-area-select').value;
+  if (!area) {
+    e.preventDefault();
+    alert('Please select your delivery area.');
+    return;
+  }
+  let foodSubtotal = 0;
+  for (const [id, item] of Object.entries(cart)) {
+    foodSubtotal += (parseFloat(item.price) || 0) * (parseInt(item.qty) || 0);
+  }
+  const fee = getSelectedFee() || 0;
+  document.getElementById('cart-data-input').value = JSON.stringify(cart);
+  document.getElementById('amount-input').value = foodSubtotal + fee;
+  localStorage.removeItem('fm_cart');
+});
+</script>
+{% endblock %}

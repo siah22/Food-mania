@@ -1,0 +1,140 @@
+{% extends 'base.html' %}
+{% load food_tags %}
+{% block title %}Manage Menu — The Food Mania{% endblock %}
+{% block content %}
+<div class="page">
+  <a href="{% url 'admin_dashboard' %}" style="color:var(--text-muted);text-decoration:none;font-size:0.9rem;">← Dashboard</a>
+  <h1 class="page-title" style="margin-top:12px;">🍱 Manage Menu</h1>
+
+  <div style="display:grid;grid-template-columns:1fr 340px;gap:24px;align-items:start;">
+    <div>
+      {% for cat in categories %}
+      <div class="card" style="margin-bottom:20px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+          <h3 style="font-weight:700;color:#fff;">{{ cat.icon }} {{ cat.name }}</h3>
+          <span style="color:var(--text-muted);font-size:0.85rem;">{{ cat.products.count }} items</span>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Name</th><th>Price</th><th>Status</th><th>Actions</th></tr>
+          </thead>
+          <tbody>
+            {% for product in cat.products.all %}
+            <tr>
+              <td>
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <!-- Image preview & upload -->
+                  <div style="position:relative;flex-shrink:0;">
+                    {% with img=product|food_image %}
+                    {% if img %}
+                    <img src="{{ img }}" style="width:52px;height:52px;border-radius:8px;object-fit:cover;border:1px solid var(--border);">
+                    {% else %}
+                    <div style="width:52px;height:52px;border-radius:8px;background:var(--dark2);display:flex;align-items:center;justify-content:center;font-size:1.6rem;border:1px solid var(--border);">{{ product|food_emoji }}</div>
+                    {% endif %}
+                    {% endwith %}
+                    <!-- Upload overlay -->
+                    <label for="img-{{ product.pk }}" style="position:absolute;inset:0;border-radius:8px;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;transition:opacity .2s;" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0" title="Click to upload image">📷</label>
+                    <form method="post" action="{% url 'upload_product_image' product.pk %}" enctype="multipart/form-data" id="form-{{ product.pk }}">
+                      {% csrf_token %}
+                      <input type="file" id="img-{{ product.pk }}" name="image" accept="image/*" style="display:none;" onchange="document.getElementById('form-{{ product.pk }}').submit()">
+                    </form>
+                  </div>
+                  <div>
+                    <div style="font-weight:600;">{{ product.name }}</div>
+                    <div style="color:var(--text-muted);font-size:0.75rem;">{{ product.description|truncatechars:40 }}</div>
+                    {% if product.image %}<div style="font-size:0.7rem;color:var(--success);">✅ Custom image</div>{% else %}<div style="font-size:0.7rem;color:var(--text-muted);">📷 Hover photo to upload</div>{% endif %}
+                  </div>
+                </div>
+              </td>
+              <td style="color:var(--secondary);font-weight:600;">TSh {{ product.price|floatformat:"0" }}</td>
+              <td>
+                <span class="badge" style="{% if product.is_available %}background:rgba(46,204,113,0.2);color:var(--success){% else %}background:rgba(231,76,60,0.2);color:var(--danger){% endif %}">
+                  {% if product.is_available %}✅ Available{% else %}❌ Hidden{% endif %}
+                </span>
+              </td>
+              <td>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <form method="post" action="{% url 'toggle_product' product.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline btn-sm">{% if product.is_available %}Hide{% else %}Show{% endif %}</button>
+                  </form>
+                  <form method="post" action="{% url 'delete_product' product.pk %}" onsubmit="return confirm('Delete {{ product.name }}?')">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:20px;">No items in this category</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% empty %}
+      <div style="text-align:center;padding:60px;color:var(--text-muted);">
+        <div style="font-size:3rem;margin-bottom:12px;">🍽️</div>
+        <p>No categories yet. Add one to get started!</p>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Side forms -->
+    <div>
+      <!-- Add Product -->
+      <div class="card" style="margin-bottom:20px;">
+        <h3 style="font-weight:700;color:#fff;margin-bottom:16px;">➕ Add Food Item</h3>
+        <form method="post" action="{% url 'add_product' %}" enctype="multipart/form-data">
+          {% csrf_token %}
+          <div class="form-group">
+            <label>Food Name</label>
+            <input type="text" name="name" class="form-control" placeholder="e.g. Pilau" required>
+          </div>
+          <div class="form-group">
+            <label>Category</label>
+            <select name="category" class="form-control" required>
+              {% for cat in categories %}
+              <option value="{{ cat.pk }}">{{ cat.icon }} {{ cat.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Description</label>
+            <textarea name="description" class="form-control" rows="2" placeholder="Brief description..."></textarea>
+          </div>
+          <div class="form-group">
+            <label>Price (TSh)</label>
+            <input type="number" name="price" class="form-control" placeholder="5000" required min="0">
+          </div>
+          <div class="form-group">
+            <label>Image (optional)</label>
+            <input type="file" name="image" class="form-control" accept="image/*">
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;">Add Item</button>
+        </form>
+      </div>
+
+      <!-- Add Category -->
+      <div class="card">
+        <h3 style="font-weight:700;color:#fff;margin-bottom:16px;">📁 Add Category</h3>
+        <form method="post" action="{% url 'add_category' %}">
+          {% csrf_token %}
+          <div class="form-group">
+            <label>Category Name</label>
+            <input type="text" name="name" class="form-control" placeholder="e.g. Rice Dishes" required>
+          </div>
+          <div class="form-group">
+            <label>Icon (emoji)</label>
+            <input type="text" name="icon" class="form-control" placeholder="🍚" maxlength="5" value="🍽️">
+          </div>
+          <div class="form-group">
+            <label>Description</label>
+            <input type="text" name="description" class="form-control" placeholder="Optional description">
+          </div>
+          <button type="submit" class="btn btn-secondary" style="width:100%;">Add Category</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

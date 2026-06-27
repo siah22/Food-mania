@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}The Food Mania — Dodoma{% endblock %}</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+ :root {
+  --primary: #E8420A;
+  --primary-dark: #c23508;
+  --secondary: #FFA500;
+  --dark: #1a1a2e;
+  --dark2: #16213e;
+  --card: #0f3460;
+  --text: #e0e0e0;
+  --text-muted: #9e9e9e;
+  --success: #2ecc71;
+  --warning: #f39c12;
+  --danger: #e74c3c;
+  --info: #3498db;
+  --bg: #0a0a1a;
+  --surface: #111128;
+  --border: rgba(255,255,255,0.08);
+  --radius: 12px;
+  --shadow: 0 4px 24px rgba(0,0,0,0.4);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Poppins',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+
+/* NAV */
+nav { background:var(--dark); border-bottom:1px solid var(--border); padding:0 24px; position:sticky; top:0; z-index:100; height:64px; display:flex; align-items:center; justify-content:space-between; box-shadow:var(--shadow); }
+.nav-brand { font-size:1.4rem; font-weight:700; color:#fff; text-decoration:none; display:flex; align-items:center; gap:8px; }
+.nav-brand span { color:var(--primary); }
+.nav-links { display:flex; align-items:center; gap:8px; }
+.nav-links a { color:var(--text); text-decoration:none; padding:8px 14px; border-radius:8px; font-size:0.9rem; font-weight:500; transition:all .2s; }
+.nav-links a:hover { background:rgba(255,255,255,0.08); color:#fff; }
+.btn { display:inline-flex; align-items:center; gap:6px; padding:10px 20px; border-radius:8px; font-family:'Poppins',sans-serif; font-size:0.9rem; font-weight:600; cursor:pointer; border:none; text-decoration:none; transition:all .2s; }
+.btn-primary { background:var(--primary); color:#fff; }
+.btn-primary:hover { background:var(--primary-dark); transform:translateY(-1px); }
+.btn-secondary { background:var(--secondary); color:#000; }
+.btn-success { background:var(--success); color:#fff; }
+.btn-danger { background:var(--danger); color:#fff; }
+.btn-outline { background:transparent; border:1px solid var(--border); color:var(--text); }
+.btn-outline:hover { background:rgba(255,255,255,0.08); }
+.btn-sm { padding:6px 14px; font-size:0.8rem; }
+.btn-lg { padding:14px 28px; font-size:1rem; }
+
+/* CART BADGE */
+.cart-btn { position:relative; }
+.cart-badge { position:absolute; top:-6px; right:-6px; background:var(--primary); color:#fff; font-size:0.65rem; font-weight:700; width:18px; height:18px; border-radius:50%; display:flex; align-items:center; justify-content:center; }
+
+/* MESSAGES */
+.messages { padding:12px 24px; }
+.alert { padding:12px 16px; border-radius:8px; margin-bottom:8px; font-size:0.9rem; display:flex; align-items:center; gap:8px; }
+.alert-success { background:rgba(46,204,113,0.15); border:1px solid rgba(46,204,113,0.3); color:#2ecc71; }
+.alert-error { background:rgba(231,76,60,0.15); border:1px solid rgba(231,76,60,0.3); color:#e74c3c; }
+.alert-info { background:rgba(52,152,219,0.15); border:1px solid rgba(52,152,219,0.3); color:#3498db; }
+.alert-warning { background:rgba(243,156,18,0.15); border:1px solid rgba(243,156,18,0.3); color:#f39c12; }
+
+/* LAYOUT */
+.container { max-width:1200px; margin:0 auto; padding:0 24px; }
+.page { padding:32px 24px; max-width:1200px; margin:0 auto; }
+.page-title { font-size:1.8rem; font-weight:700; color:#fff; margin-bottom:8px; }
+.page-subtitle { color:var(--text-muted); margin-bottom:24px; }
+.card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:24px; }
+.grid { display:grid; gap:20px; }
+.grid-2 { grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); }
+.grid-3 { grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); }
+.grid-4 { grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); }
+
+/* FORMS */
+.form-group { margin-bottom:16px; }
+.form-group label { display:block; color:var(--text-muted); font-size:0.85rem; font-weight:500; margin-bottom:6px; }
+.form-control { width:100%; background:rgba(255,255,255,0.05); border:1px solid var(--border); color:#fff; padding:10px 14px; border-radius:8px; font-family:'Poppins',sans-serif; font-size:0.9rem; transition:border .2s; }
+.form-control:focus { outline:none; border-color:var(--primary); background:rgba(255,255,255,0.08); }
+.form-control option { background:var(--dark); }
+select.form-control { cursor:pointer; }
+
+/* STATUS BADGES */
+.badge { display:inline-flex; align-items:center; gap:4px; padding:4px 10px; border-radius:20px; font-size:0.75rem; font-weight:600; }
+.badge-pending { background:rgba(243,156,18,0.2); color:var(--warning); }
+.badge-confirmed { background:rgba(52,152,219,0.2); color:var(--info); }
+.badge-preparing { background:rgba(155,89,182,0.2); color:#9b59b6; }
+.badge-ready { background:rgba(46,204,113,0.2); color:var(--success); }
+.badge-out_for_delivery { background:rgba(230,126,34,0.2); color:#e67e22; }
+.badge-delivered { background:rgba(46,204,113,0.2); color:var(--success); }
+.badge-cancelled { background:rgba(231,76,60,0.2); color:var(--danger); }
+.badge-admin { background:rgba(232,66,10,0.2); color:var(--primary); }
+.badge-kitchen { background:rgba(52,152,219,0.2); color:var(--info); }
+.badge-delivery { background:rgba(46,204,113,0.2); color:var(--success); }
+.badge-customer { background:rgba(255,255,255,0.1); color:var(--text-muted); }
+
+/* TABLE */
+table { width:100%; border-collapse:collapse; }
+th { text-align:left; padding:12px 16px; color:var(--text-muted); font-size:0.8rem; font-weight:600; text-transform:uppercase; border-bottom:1px solid var(--border); }
+td { padding:12px 16px; border-bottom:1px solid var(--border); font-size:0.9rem; }
+tr:last-child td { border-bottom:none; }
+tr:hover td { background:rgba(255,255,255,0.02); }
+
+/* FOOTER */
+footer { text-align:center; padding:24px; color:var(--text-muted); font-size:0.85rem; border-top:1px solid var(--border); margin-top:48px; }
+footer a { color:var(--primary); text-decoration:none; }
+
+/* MODAL */
+.modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:1000; align-items:center; justify-content:center; }
+.modal-overlay.active { display:flex; }
+.modal { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:32px; max-width:480px; width:90%; max-height:90vh; overflow-y:auto; animation:slideUp .3s ease; }
+@keyframes slideUp { from { transform:translateY(30px); opacity:0; } to { transform:translateY(0); opacity:1; } }
+.modal-title { font-size:1.3rem; font-weight:700; margin-bottom:20px; color:#fff; }
+.modal-close { float:right; background:none; border:none; color:var(--text-muted); font-size:1.5rem; cursor:pointer; line-height:1; }
+
+/* STATS CARDS */
+.stat-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:20px; display:flex; align-items:center; gap:16px; }
+.stat-icon { width:48px; height:48px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.5rem; flex-shrink:0; }
+.stat-value { font-size:1.8rem; font-weight:700; color:#fff; line-height:1; }
+.stat-label { color:var(--text-muted); font-size:0.85rem; margin-top:2px; }
+
+/* TIMELINE */
+.timeline { position:relative; padding-left:24px; }
+.timeline::before { content:''; position:absolute; left:8px; top:0; bottom:0; width:2px; background:var(--border); }
+.timeline-item { position:relative; margin-bottom:20px; }
+.timeline-dot { position:absolute; left:-20px; top:4px; width:12px; height:12px; border-radius:50%; background:var(--primary); border:2px solid var(--bg); }
+.timeline-dot.done { background:var(--success); }
+.timeline-time { font-size:0.75rem; color:var(--text-muted); }
+.timeline-msg { font-size:0.9rem; color:var(--text); margin-top:2px; }
+
+/* PROGRESS BAR */
+.progress { background:rgba(255,255,255,0.08); border-radius:8px; height:8px; overflow:hidden; }
+.progress-bar { height:100%; background:var(--primary); border-radius:8px; transition:width 1s; }
+.progress-bar.overdue { background:var(--danger); }
+
+/* RESPONSIVE */
+@media(max-width:768px) {
+  nav { padding:0 16px; }
+  .nav-links a { padding:6px 10px; font-size:0.8rem; }
+  .page { padding:20px 16px; }
+}
+{% block extra_css %}{% endblock %}
+</style>
+
+</head>
+<body>
+<nav>
+  <a href="{% url 'home' %}" class="nav-brand">🍽️ The Food <span>Mania</span></a>
+  <div class="nav-links">
+    {% if user.is_authenticated %}
+      {% with role=user.profile.role %}
+        {% if role == 'admin' %}
+          <a href="{% url 'admin_dashboard' %}">📊 Dashboard</a>
+          <a href="{% url 'manage_products' %}">🍱 Products</a>
+          <a href="{% url 'manage_users' %}">👥 Users</a>
+          <a href="{% url 'admin_orders' %}">📦 Orders</a>
+          <a href="{% url 'profile_view' %}">👤 Profile</a>
+        {% elif role == 'kitchen' or role == 'delivery' %}
+          <a href="{% url 'staff_dashboard' %}">📋 My Dashboard</a>
+          <a href="{% url 'profile_view' %}">👤 Profile</a>
+        {% else %}
+          <a href="{% url 'home' %}">🏠 Menu</a>
+          <a href="{% url 'customer_dashboard' %}">📦 My Orders</a>
+          <a href="{% url 'profile_view' %}">👤 Profile</a>
+          <!-- FIX: was a direct link to checkout, which skipped the sidebar
+               entirely — customers had no way to open the cart and remove
+               items while browsing the menu. Now it just opens the sidebar,
+               same as for logged-out visitors; "Proceed to Checkout" inside
+               the sidebar still takes them to checkout. -->
+          <button type="button" class="btn btn-outline btn-sm cart-btn" onclick="toggleCart()">
+            🛒 Cart <span class="cart-badge" id="cart-count">0</span>
+          </button>
+        {% endif %}
+        <span style="color:var(--text-muted);font-size:0.85rem;padding:0 8px;">{{ user.first_name|default:user.username }} ({{ role|title }})</span>
+        <a href="{% url 'password_change' %}" class="btn btn-outline btn-sm" title="Change password">🔑</a>
+        <a href="{% url 'logout' %}" class="btn btn-outline btn-sm">Logout</a>
+      {% endwith %}
+    {% else %}
+      <a href="{% url 'home' %}">🏠 Menu</a>
+      <button class="btn btn-outline btn-sm cart-btn" onclick="toggleCart()">
+        🛒 Cart <span class="cart-badge" id="cart-count">0</span>
+      </button>
+      <a href="{% url 'login' %}" class="btn btn-outline btn-sm">Login</a>
+      <a href="{% url 'register' %}" class="btn btn-primary btn-sm">Register</a>
+    {% endif %}
+  </div>
+</nav>
+
+{% if messages %}
+<div class="messages">
+  {% for msg in messages %}
+    <div class="alert alert-{{ msg.tags|default:'info' }}">
+      {% if msg.tags == 'success' %}✅{% elif msg.tags == 'error' %}❌{% elif msg.tags == 'warning' %}⚠️{% else %}ℹ️{% endif %}
+      {{ msg }}
+    </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% block content %}{% endblock %}
+
+<footer>
+  <p>© 2024 <a href="#">The Food Mania</a> — Makulu, Dodoma, Tanzania &nbsp;|&nbsp; Delivering across Dodoma Mjini</p>
+</footer>
+
+<!-- Cart Sidebar -->
+<div id="cart-sidebar" style="display:none;position:fixed;right:0;top:64px;bottom:0;width:360px;background:var(--surface);border-left:1px solid var(--border);z-index:99;flex-direction:column;box-shadow:var(--shadow);">
+  <div style="padding:20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+    <h3 style="font-size:1.1rem;font-weight:700;">🛒 Your Cart</h3>
+    <button onclick="toggleCart()" style="background:none;border:none;color:var(--text-muted);font-size:1.5rem;cursor:pointer;">×</button>
+  </div>
+  <div id="cart-items" style="flex:1;overflow-y:auto;padding:16px;"></div>
+  <div style="padding:20px;border-top:1px solid var(--border);">
+    <div style="display:flex;justify-content:space-between;margin-bottom:16px;">
+      <span style="font-weight:600;">Total</span>
+      <span style="font-weight:700;color:var(--secondary);">TSh <span id="cart-total">0</span></span>
+    </div>
+    <button onclick="proceedToCheckout()" class="btn btn-primary" style="width:100%;">Proceed to Checkout →</button>
+  </div>
+</div>
+
+<script>
+// =====================================================================
+// FIX: Never store cart in a global variable that can go stale.
+// ALL functions read directly from localStorage every time.
+// =====================================================================
+
+function getCart() {
+  try {
+    return JSON.parse(localStorage.getItem('fm_cart') || '{}');
+  } catch(e) {
+    return {};
+  }
+}
+
+function saveCart(cart) {
+  localStorage.setItem('fm_cart', JSON.stringify(cart));
+}
+
+function updateCartDisplay() {
+  // FIX: read fresh from localStorage — do NOT use a stale global variable
+  const cart = getCart();
+  let count = 0, total = 0;
+  const container = document.getElementById('cart-items');
+  if (!container) {
+    // Even if sidebar isn't on this page, still update the badge
+    const badge = document.getElementById('cart-count');
+    if (badge) {
+      count = Object.values(cart).reduce((s, i) => s + (parseInt(i.qty) || 0), 0);
+      badge.textContent = count;
+    }
+    return;
+  }
+  container.innerHTML = '';
+  for (const [id, item] of Object.entries(cart)) {
+    const qty = parseInt(item.qty) || 0;
+    const price = parseFloat(item.price) || 0;
+    count += qty;
+    total += price * qty;
+    container.innerHTML += `
+      <div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);">
+        <div style="flex:1;">
+          <div style="font-weight:600;font-size:0.9rem;">${item.name}</div>
+          <div style="color:var(--text-muted);font-size:0.8rem;">TSh ${price.toLocaleString()} × ${qty}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button onclick="changeQty('${id}', -1)" style="width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,0.08);border:none;color:#fff;cursor:pointer;font-size:1rem;">−</button>
+          <span style="font-weight:700;min-width:20px;text-align:center;">${qty}</span>
+          <button onclick="changeQty('${id}', 1)" style="width:28px;height:28px;border-radius:50%;background:var(--primary);border:none;color:#fff;cursor:pointer;font-size:1rem;">+</button>
+          <button onclick="removeFromCart('${id}')" title="Remove item" style="width:28px;height:28px;border-radius:50%;background:rgba(231,76,60,0.15);border:none;color:var(--danger);cursor:pointer;font-size:0.95rem;">✕</button>
+        </div>
+      </div>`;
+  }
+  if (count === 0) container.innerHTML = '<p style="text-align:center;color:var(--text-muted);padding:40px 0;">Your cart is empty</p>';
+  const badge = document.getElementById('cart-count');
+  if (badge) badge.textContent = count;
+  const totalEl = document.getElementById('cart-total');
+  if (totalEl) totalEl.textContent = total.toLocaleString();
+  // FIX: do NOT call saveCart here — updateCartDisplay is read-only display logic.
+  // Saving is only done by addToCart and changeQty which mutate the cart.
+}
+
+function addToCart(id, name, price) {
+  {% if user.is_authenticated %}
+    const cart = getCart();  // FIX: always read fresh
+    const numPrice = parseFloat(price);
+    if (cart[id]) {
+      cart[id].qty = parseInt(cart[id].qty) + 1;
+    } else {
+      cart[id] = {name: name, price: numPrice, qty: 1};
+    }
+    saveCart(cart);  // FIX: save first, then display
+    updateCartDisplay();
+    const sidebar = document.getElementById('cart-sidebar');
+    if (sidebar) { sidebar.style.display = 'flex'; sidebar.style.flexDirection = 'column'; }
+    showToast(`${name} added to cart!`);
+  {% else %}
+    if (confirm('You need to login or register to place an order. Go to login page?')) {
+      window.location.href = "{% url 'login' %}?next={% url 'checkout' %}";
+    }
+  {% endif %}
+}
+
+function changeQty(id, delta) {
+  const cart = getCart();  // FIX: always read fresh
+  if (cart[id]) {
+    cart[id].qty = parseInt(cart[id].qty) + delta;
+    if (cart[id].qty <= 0) delete cart[id];
+    saveCart(cart);  // FIX: save first, then display
+    updateCartDisplay();
+  }
+}
+
+// FIX: explicit remove, independent of quantity — addresses the requirement
+// that a customer must be able to remove a selected food outright, not just
+// decrement it to zero one click at a time.
+function removeFromCart(id) {
+  const cart = getCart();
+  if (cart[id]) {
+    delete cart[id];
+    saveCart(cart);
+    updateCartDisplay();
+    if (typeof renderSummary === 'function') renderSummary();
+  }
+}
+
+function toggleCart() {
+  const sidebar = document.getElementById('cart-sidebar');
+  if (!sidebar) return;
+  if (sidebar.style.display === 'none' || sidebar.style.display === '') {
+    sidebar.style.display = 'flex';
+    sidebar.style.flexDirection = 'column';
+  } else {
+    sidebar.style.display = 'none';
+  }
+}
+
+function proceedToCheckout() {
+  const cart = getCart();  // FIX: always read fresh
+  const count = Object.values(cart).reduce((s, i) => s + parseInt(i.qty || 0), 0);
+  if (count === 0) { alert('Your cart is empty! Add items first.'); return; }
+  {% if user.is_authenticated %}
+    window.location.href = "{% url 'checkout' %}";
+  {% else %}
+    if (confirm('You need to login or register to place an order. Go to login page?')) {
+      window.location.href = "{% url 'login' %}?next={% url 'checkout' %}";
+    }
+  {% endif %}
+}
+
+function showToast(msg) {
+  const t = document.createElement('div');
+  t.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--success);color:#fff;padding:12px 24px;border-radius:8px;font-weight:600;z-index:9999;';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2500);
+}
+
+// FIX: the cart lives in localStorage, which is scoped to the browser, not
+// the logged-in user — so it used to survive logout and show up again on
+// the landing page for whoever (or whatever session) loads the site next.
+// logout_view() redirects here with ?logged_out=1 so we know to wipe it.
+(function clearCartAfterLogout() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('logged_out') === '1') {
+    localStorage.removeItem('fm_cart');
+    params.delete('logged_out');
+    const newQuery = params.toString();
+    const newUrl = window.location.pathname + (newQuery ? '?' + newQuery : '') + window.location.hash;
+    window.history.replaceState({}, '', newUrl);
+  }
+})();
+
+updateCartDisplay();
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

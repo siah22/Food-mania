@@ -1,0 +1,281 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard — The Food Mania{% endblock %}
+
+{% block extra_css %}
+<style>
+  .admin-grid {
+    display: grid;
+    grid-template-columns: 1fr 360px;
+    gap: 24px;
+    align-items: start;
+  }
+  @media(max-width: 992px) {
+    .admin-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .revenue-card {
+    background: linear-gradient(135deg, #111128, #16213e);
+    border: 1px solid rgba(255, 165, 0, 0.2);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: 0 8px 32px rgba(255, 165, 0, 0.05);
+    position: relative;
+    overflow: hidden;
+  }
+  .revenue-card::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -50%;
+    width: 200px;
+    height: 200px;
+    background: radial-gradient(circle, rgba(255, 165, 0, 0.1) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .metric-box {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: all 0.2s;
+  }
+  .metric-box:hover {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 165, 0, 0.3);
+  }
+  .quick-link-card {
+    text-decoration: none;
+    transition: all 0.2s;
+  }
+  .quick-link-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--primary);
+    box-shadow: 0 6px 20px rgba(232, 66, 10, 0.15);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 24px; flex-wrap:wrap; gap:16px;">
+    <div>
+      <h1 class="page-title">📊 Admin Dashboard</h1>
+      <p class="page-subtitle">The Food Mania — Makulu, Dodoma</p>
+    </div>
+    <div style="display:flex; gap:12px;">
+      <a href="{% url 'admin_orders' %}" class="btn btn-primary btn-sm">📦 View All Orders</a>
+      <a href="{% url 'manage_users' %}" class="btn btn-outline btn-sm">👥 Add Staff</a>
+    </div>
+  </div>
+
+  <!-- Top Stat Highlights -->
+  <div class="grid grid-4" style="margin-bottom:32px;">
+    <div class="stat-card">
+      <div class="stat-icon" style="background:rgba(232,66,10,0.15);">📦</div>
+      <div>
+        <div class="stat-value">{{ total_orders }}</div>
+        <div class="stat-label">Total Orders</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="background:rgba(243,156,18,0.15);">🔄</div>
+      <div>
+        <div class="stat-value">{{ active_orders.count }}</div>
+        <div class="stat-label">Active Orders</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="background:rgba(46,204,113,0.15);">✅</div>
+      <div>
+        <div class="stat-value">{{ delivered_today }}</div>
+        <div class="stat-label">Delivered Today</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon" style="background:rgba(46,204,113,0.15); color:var(--success);">💰</div>
+      <div>
+        <div class="stat-value" style="font-size:1.2rem;color:var(--success);">TSh {{ revenue_today|floatformat:"0" }}</div>
+        <div class="stat-label">Revenue Today</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="admin-grid">
+    <!-- Left Main Column: Active & Recent Orders -->
+    <div style="display:flex; flex-direction:column; gap:24px;">
+      <!-- Active Orders -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;border-bottom:1px solid var(--border);padding-bottom:12px;">
+          <h3 style="font-weight:700;color:#fff;display:flex;align-items:center;gap:8px;">🔄 Active Orders ({{ active_orders.count }})</h3>
+          <span style="font-size:0.8rem;color:var(--text-muted);">Real-time monitoring</span>
+        </div>
+        {% if active_orders %}
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Order</th>
+                <th>Customer</th>
+                <th>Area</th>
+                <th>Total</th>
+                <th>Status</th>
+                <th>Assigned Delivery</th>
+                <th>Time</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for order in active_orders %}
+              <tr>
+                <td><strong><a href="{% url 'order_detail' order.pk %}" style="color:var(--primary);text-decoration:none;">#{{ order.short_id }}</a></strong></td>
+                <td>{{ order.customer.get_full_name|default:order.customer.username }}</td>
+                <td style="color:var(--text-muted);font-size:0.85rem;">{{ order.delivery_area }}</td>
+                <td style="color:var(--secondary);font-weight:600;">TSh {{ order.total_amount|floatformat:"0" }}</td>
+                <td><span class="badge badge-{{ order.status }}">{{ order.get_status_display }}</span></td>
+                <td>
+                  {% if order.delivery_staff %}
+                    <span style="font-weight: 500; color: #fff; font-size:0.85rem; display:inline-flex; align-items:center; gap:4px;">
+                      🛵 {{ order.delivery_staff.get_full_name|default:order.delivery_staff.username }}
+                    </span>
+                  {% else %}
+                    <span style="color:var(--danger); font-size:0.85rem; display:inline-flex; align-items:center; gap:4px;">
+                      ⚠️ Unassigned
+                    </span>
+                  {% endif %}
+                </td>
+                <td style="color:var(--text-muted);font-size:0.8rem;">{{ order.created_at|date:"H:i" }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p style="text-align:center;color:var(--text-muted);padding:32px;">No active orders currently</p>
+        {% endif %}
+      </div>
+
+      <!-- Recent Orders Summary -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;border-bottom:1px solid var(--border);padding-bottom:12px;">
+          <h3 style="font-weight:700;color:#fff;display:flex;align-items:center;gap:8px;">📦 Recent Activity</h3>
+          <a href="{% url 'admin_orders' %}" style="color:var(--primary);text-decoration:none;font-size:0.85rem;font-weight:600;">View All Activity →</a>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>Order</th>
+                <th>Customer</th>
+                <th>Amount</th>
+                <th>Revenue Collected</th>
+                <th>Status</th>
+                <th>Assigned Delivery</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for order in recent_orders|slice:":6" %}
+              <tr>
+                <td><strong><a href="{% url 'order_detail' order.pk %}" style="color:var(--text-muted);text-decoration:none;">#{{ order.short_id }}</a></strong></td>
+                <td>{{ order.customer.get_full_name|default:order.customer.username }}</td>
+                <td style="color:var(--text-muted);">TSh {{ order.total_amount|floatformat:"0" }}</td>
+                <td>
+                  {% if order.amount_paid %}
+                    <span style="color:var(--success);font-weight:600;">TSh {{ order.amount_paid|floatformat:"0" }}</span>
+                  {% else %}
+                    <span style="color:var(--text-muted);">—</span>
+                  {% endif %}
+                </td>
+                <td><span class="badge badge-{{ order.status }}">{{ order.get_status_display }}</span></td>
+                <td style="font-size:0.85rem;">
+                  {% if order.delivery_staff %}
+                    🛵 {{ order.delivery_staff.get_full_name|default:order.delivery_staff.username }}
+                  {% else %}
+                    <span style="color:var(--text-muted);">—</span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Side Column: Revenue & Finances & Links -->
+    <div style="display:flex; flex-direction:column; gap:24px;">
+      <!-- Revenue Card -->
+      <div class="revenue-card">
+        <h3 style="font-weight:700;color:var(--secondary);margin-bottom:20px;display:flex;align-items:center;gap:8px;">
+          💰 Revenue Insights
+        </h3>
+        
+        <div style="margin-bottom:24px;">
+          <span style="color:var(--text-muted);font-size:0.85rem;display:block;margin-bottom:4px;">TODAY'S EARNINGS</span>
+          <div style="font-size:2.2rem;font-weight:800;color:var(--success);text-shadow: 0 0 15px rgba(46,204,113,0.15);line-height:1.1;">
+            TSh {{ revenue_today|floatformat:"0" }}
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:14px;border-top:1px solid rgba(255,255,255,0.08);padding-top:20px;">
+          <div class="metric-box">
+            <div>
+              <span style="color:var(--text-muted);font-size:0.75rem;display:block;">TOTAL REVENUE (ALL-TIME)</span>
+              <span style="font-weight:700;color:#fff;font-size:1.1rem;">TSh {{ total_revenue|floatformat:"0" }}</span>
+            </div>
+            <div style="font-size:1.5rem;">📈</div>
+          </div>
+          
+          <div class="metric-box">
+            <div>
+              <span style="color:var(--text-muted);font-size:0.75rem;display:block;">🍽️ FOOD SALES ONLY</span>
+              <span style="font-weight:600;color:#e0e0e0;font-size:0.95rem;">TSh {{ total_food_sales|floatformat:"0" }}</span>
+            </div>
+            <div style="font-size:1.2rem;">🍔</div>
+          </div>
+
+          <div class="metric-box">
+            <div>
+              <span style="color:var(--text-muted);font-size:0.75rem;display:block;">🛵 DELIVERY FEES</span>
+              <span style="font-weight:600;color:#e0e0e0;font-size:0.95rem;">TSh {{ total_delivery_fees|floatformat:"0" }}</span>
+            </div>
+            <div style="font-size:1.2rem;">🛵</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Links Card -->
+      <div class="card">
+        <h3 style="font-weight:700;color:#fff;margin-bottom:16px;">⚡ Quick Management</h3>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <a href="{% url 'manage_users' %}" class="quick-link-card card" style="padding:14px; display:flex; align-items:center; gap:12px;">
+            <span style="font-size:1.8rem;">👥</span>
+            <div>
+              <div style="font-weight:700;color:#fff;font-size:0.9rem;">Manage Users</div>
+              <div style="color:var(--text-muted);font-size:0.75rem;">{{ all_staff.count }} registered staff</div>
+            </div>
+          </a>
+          
+          <a href="{% url 'manage_products' %}" class="quick-link-card card" style="padding:14px; display:flex; align-items:center; gap:12px;">
+            <span style="font-size:1.8rem;">🍱</span>
+            <div>
+              <div style="font-weight:700;color:#fff;font-size:0.9rem;">Manage Menu</div>
+              <div style="color:var(--text-muted);font-size:0.75rem;">Products and categories</div>
+            </div>
+          </a>
+          
+          <a href="{% url 'admin_orders' %}" class="quick-link-card card" style="padding:14px; display:flex; align-items:center; gap:12px;">
+            <span style="font-size:1.8rem;">📦</span>
+            <div>
+              <div style="font-weight:700;color:#fff;font-size:0.9rem;">All Orders</div>
+              <div style="color:var(--text-muted);font-size:0.75rem;">Full order history</div>
+            </div>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

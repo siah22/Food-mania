@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+{% load food_tags %}
+{% block title %}Delivery Dashboard — The Food Mania{% endblock %}
+{% block content %}
+<div class="page">
+  <h1 class="page-title">🛵 Delivery Dashboard</h1>
+  <p class="page-subtitle">Welcome, {{ user.first_name|default:user.username }}</p>
+
+  <!-- My active deliveries -->
+  <h2 style="font-size:1.1rem;font-weight:700;color:var(--primary);margin-bottom:16px;">📦 My Active Deliveries ({{ my_orders.count }})</h2>
+  {% for order in my_orders %}
+  <div class="card" style="margin-bottom:16px;border-color:rgba(232,66,10,0.3);">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;">
+      <div>
+        <div style="font-weight:700;color:#fff;font-size:1rem;">Order #{{ order.short_id }}</div>
+        <div style="color:var(--text-muted);font-size:0.85rem;">{{ order.customer.get_full_name|default:order.customer.username }}</div>
+      </div>
+      <span class="badge badge-out_for_delivery">Out for Delivery</span>
+    </div>
+    <div style="background:rgba(255,255,255,0.04);border-radius:8px;padding:12px;margin-bottom:12px;">
+      <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:4px;">📍 Delivery Address</div>
+      <div style="font-weight:600;">{{ order.delivery_area }}</div>
+      <div style="font-size:0.85rem;color:var(--text-muted);">{{ order.delivery_address }}</div>
+    </div>
+    <div style="margin-bottom:12px;">
+      {% for item in order.items.all %}
+      <div style="font-size:0.85rem;color:var(--text-muted);padding:2px 0;">{{ item.quantity }}× {{ item.product.name }}</div>
+      {% endfor %}
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <span style="font-weight:700;color:var(--secondary);">Collect: TSh {{ order.total_amount|floatformat:"0" }}</span>
+      <span style="font-size:0.8rem;color:var(--text-muted);">⏱️ {{ order.estimated_minutes }} min window</span>
+    </div>
+    <!-- Confirm delivery form -->
+    <div style="background:rgba(46,204,113,0.08);border:1px solid rgba(46,204,113,0.2);border-radius:8px;padding:20px;margin-bottom:12px;">
+      <div style="font-weight:700;color:var(--success);margin-bottom:12px;font-size:1rem;">✅ Confirm Delivery & Payment</div>
+      <form method="post" action="{% url 'confirm_delivery' order.pk %}">
+        {% csrf_token %}
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div>
+            <label style="font-size:0.85rem;color:var(--text-muted);display:block;margin-bottom:6px;font-weight:500;">Amount Received from Customer (TSh)</label>
+            <input type="number" name="amount_paid" class="form-control" placeholder="Enter amount received (e.g. {{ order.total_amount|floatformat:'0' }})" value="{{ order.total_amount|floatformat:'0' }}" required min="0" style="font-size: 1.2rem; font-weight: 700; color: var(--secondary); background: rgba(0,0,0,0.25); border-color: rgba(46,204,113,0.4); padding: 12px;">
+          </div>
+          <button type="submit" class="btn btn-success" style="width:100%;justify-content:center;font-weight:600;padding:12px;" onclick="return confirm('Confirm delivery of Order #{{ order.short_id }} and receipt of the payment?')">Confirm Delivered & Amount Received</button>
+        </div>
+      </form>
+    </div>
+    <!-- Emergency: release this assignment back to the pickup pool -->
+    <button type="button" class="btn btn-danger btn-sm" style="width:100%;" onclick="openReleaseModal('{{ order.pk }}', '{{ order.short_id }}')">🚨 Can't complete this — release assignment</button>
+  </div>
+  {% empty %}
+  <div style="text-align:center;padding:40px 0;color:var(--text-muted);">
+    <div style="font-size:2.5rem;margin-bottom:12px;">📭</div>
+    <p>No active deliveries assigned to you</p>
+  </div>
+  {% endfor %}
+
+  <!-- Available orders to pick up -->
+  {% if available_orders %}
+  <h2 style="font-size:1.1rem;font-weight:700;color:var(--success);margin:32px 0 16px;">🟢 Available for Pickup ({{ available_orders.count }})</h2>
+  {% for order in available_orders %}
+  <div class="card" style="margin-bottom:16px;border-color:rgba(46,204,113,0.3);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <div>
+        <div style="font-weight:700;color:#fff;">Order #{{ order.short_id }}</div>
+        <div style="color:var(--text-muted);font-size:0.85rem;">{{ order.delivery_area }} · {{ order.estimated_minutes }} min delivery</div>
+      </div>
+      <span style="font-weight:700;color:var(--secondary);">TSh {{ order.total_amount|floatformat:"0" }}</span>
+    </div>
+    <div style="margin-bottom:12px;">
+      {% for item in order.items.all %}
+      <div style="font-size:0.85rem;color:var(--text-muted);">{{ item.quantity }}× {{ item.product.name }}</div>
+      {% endfor %}
+    </div>
+    <form method="post" action="{% url 'accept_delivery' order.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-success" style="width:100%;">🛵 Accept This Delivery</button>
+    </form>
+  </div>
+  {% endfor %}
+  {% endif %}
+
+  <!-- Emergency release modal -->
+  <div id="release-modal-overlay" class="modal-overlay">
+    <div class="modal">
+      <button type="button" class="modal-close" onclick="closeReleaseModal()">×</button>
+      <div class="modal-title">🚨 Release Delivery Assignment</div>
+      <p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:16px;" id="release-modal-text"></p>
+      <form method="post" id="release-modal-form">
+        {% csrf_token %}
+        <div class="form-group">
+          <label>Reason (shown on the order timeline)</label>
+          <textarea name="reason" class="form-control" rows="2" placeholder="e.g. Vehicle breakdown"></textarea>
+        </div>
+        <button type="submit" class="btn btn-danger" style="width:100%;">Confirm Release</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function openReleaseModal(orderId, shortId) {
+  document.getElementById('release-modal-text').textContent =
+    `This puts Order #${shortId} back in the pickup pool for another rider. Use this only for genuine emergencies.`;
+  document.getElementById('release-modal-form').action = `/staff/cancel-delivery/${orderId}/`;
+  document.getElementById('release-modal-overlay').classList.add('active');
+}
+function closeReleaseModal() {
+  document.getElementById('release-modal-overlay').classList.remove('active');
+}
+</script>
+{% endblock %}

@@ -1,0 +1,187 @@
+{% extends 'base.html' %}
+{% load food_tags %}
+{% block title %}The Food Mania — Menu{% endblock %}
+{% block extra_css %}
+.hero{background:linear-gradient(135deg,var(--dark) 0%,var(--dark2) 100%);padding:60px 24px;text-align:center;border-bottom:1px solid var(--border);position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(232,66,10,0.15) 0%,transparent 70%);pointer-events:none}
+.hero h1{font-size:2.8rem;font-weight:700;color:#fff;margin-bottom:12px}
+.hero h1 span{color:var(--primary)}
+.hero p{color:var(--text-muted);font-size:1.1rem;max-width:500px;margin:0 auto 24px}
+.hero-badges{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.hero-badge{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,0.06);border:1px solid var(--border);padding:8px 16px;border-radius:20px;font-size:0.85rem;color:var(--text-muted)}
+.cat-nav{display:flex;gap:8px;overflow-x:auto;padding:20px 24px;border-bottom:1px solid var(--border);scrollbar-width:none}
+.cat-nav::-webkit-scrollbar{display:none}
+.cat-btn{flex-shrink:0;padding:8px 16px;background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:20px;color:var(--text-muted);cursor:pointer;font-family:'Poppins',sans-serif;font-size:0.85rem;font-weight:500;transition:all .2s;white-space:nowrap}
+.cat-btn:hover,.cat-btn.active{background:var(--primary);border-color:var(--primary);color:#fff}
+.search-wrap{padding:20px 24px 0;max-width:1200px;margin:0 auto}
+.search-box{position:relative}
+.search-box input{width:100%;background:rgba(255,255,255,0.05);border:1px solid var(--border);color:#fff;padding:12px 16px 12px 42px;border-radius:10px;font-family:'Poppins',sans-serif;font-size:0.95rem}
+.search-box input:focus{outline:none;border-color:var(--primary);background:rgba(255,255,255,0.08)}
+.search-box .search-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--text-muted);pointer-events:none}
+.search-box .clear-search{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-muted);font-size:1.1rem;cursor:pointer;display:none}
+#search-empty{display:none;text-align:center;padding:60px 0;color:var(--text-muted)}
+.menu-section{padding:32px 24px;max-width:1200px;margin:0 auto}
+.section-title{font-size:1.3rem;font-weight:700;color:#fff;margin-bottom:20px;display:flex;align-items:center;gap:10px}
+.food-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;transition:transform .2s,box-shadow .2s;cursor:pointer}
+.food-card:hover{transform:translateY(-4px);box-shadow:0 12px 40px rgba(0,0,0,0.4)}
+.food-img{width:100%;height:180px;overflow:hidden;position:relative}
+.food-img img{width:100%;height:100%;object-fit:cover;transition:transform .3s}
+.food-card:hover .food-img img{transform:scale(1.05)}
+/* Emoji placeholder */
+.food-placeholder{width:100%;height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:3rem;position:relative}
+.food-placeholder-label{font-size:0.7rem;color:rgba(255,255,255,0.4);font-weight:500;letter-spacing:1px;text-transform:uppercase}
+.food-body{padding:16px}
+.food-name{font-weight:600;color:#fff;margin-bottom:4px;font-size:0.95rem}
+.food-desc{color:var(--text-muted);font-size:0.8rem;margin-bottom:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.4}
+.food-footer{display:flex;align-items:center;justify-content:space-between}
+.food-price{font-size:1.1rem;font-weight:700;color:var(--secondary)}
+.food-price small{font-size:0.7rem;color:var(--text-muted);font-weight:400}
+.add-btn{width:36px;height:36px;border-radius:50%;background:var(--primary);border:none;color:#fff;font-size:1.3rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .15s,background .2s;flex-shrink:0}
+.add-btn:hover{transform:scale(1.15);background:var(--primary-dark)}
+{% endblock %}
+
+{% block content %}
+<div class="hero">
+  <h1>Authentic <span>Tanzanian</span> Food</h1>
+  <p>Fresh, delicious meals delivered to your door across Dodoma Mjini</p>
+  <div class="hero-badges">
+    <div class="hero-badge">📍 Makulu, Dodoma</div>
+    <div class="hero-badge">🛵 Fast Delivery</div>
+    <div class="hero-badge">💵 Cash on Delivery</div>
+    <div class="hero-badge">⏱️ Live Order Tracking</div>
+  </div>
+</div>
+
+<div class="search-wrap">
+  <div class="search-box">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="food-search" placeholder="Search for food by name..." oninput="searchFood(this.value)" autocomplete="off">
+    <button type="button" class="clear-search" id="clear-search-btn" onclick="clearSearch()">×</button>
+  </div>
+</div>
+
+<div class="cat-nav">
+  <button class="cat-btn active" onclick="filterCat('all',this)">🍽️ All</button>
+  {% for cat in categories %}
+  <button class="cat-btn" onclick="filterCat('cat-{{ cat.id }}',this)">{{ cat.icon }} {{ cat.name }}</button>
+  {% endfor %}
+</div>
+
+<div class="menu-section">
+  {% if not categories %}
+  <div style="text-align:center;padding:80px 0;color:var(--text-muted);">
+    <div style="font-size:4rem;margin-bottom:16px;">🍽️</div>
+    <p style="font-size:1.1rem;">Menu coming soon. Check back later!</p>
+  </div>
+  {% endif %}
+  {% for cat in categories %}
+  {% with available=cat.products.all %}
+  {% if available %}
+  <div class="cat-section" id="cat-{{ cat.id }}" style="margin-bottom:48px;">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;">
+      <div style="width:4px;height:28px;background:var(--primary);border-radius:2px;"></div>
+      <h2 class="section-title" style="margin:0;">{{ cat.icon }} {{ cat.name }}</h2>
+    </div>
+    <div class="grid grid-4">
+      {% for product in available %}
+      {% if product.is_available %}
+      {% with img=product|food_image emoji=product|food_emoji color=product|food_color %}
+      <div class="food-card" data-name="{{ product.name|lower }}">
+        {% if img %}
+        <div class="food-img">
+          <img src="{{ img }}" alt="{{ product.name }}" loading="lazy"
+               onerror="this.parentElement.innerHTML='<div class=food-placeholder style=background:linear-gradient({{ color.0 }})<span style=font-size:3rem>{{ emoji }}</span><span class=food-placeholder-label>{{ product.name }}</span></div>'">
+        </div>
+        {% else %}
+        <div class="food-placeholder" style="background:linear-gradient({{ color.0 }});">
+          <span>{{ emoji }}</span>
+          <span class="food-placeholder-label">{{ product.category.name }}</span>
+        </div>
+        {% endif %}
+        <div class="food-body">
+          <div class="food-name">{{ product.name }}</div>
+          <div class="food-desc">{{ product.description|default:"Freshly prepared with quality ingredients" }}</div>
+          <div class="food-footer">
+            <div class="food-price">TSh {{ product.price|floatformat:"0" }}<small>/-</small></div>
+            <button class="add-btn" onclick="addToCart('{{ product.id }}','{{ product.name }}',{{ product.price }})" title="Add to cart">+</button>
+          </div>
+        </div>
+      </div>
+      {% endwith %}
+      {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+  {% endwith %}
+  {% endfor %}
+
+  <div id="search-empty">
+    <div style="font-size:3rem;margin-bottom:12px;">🔍</div>
+    <p style="font-size:1.05rem;">No dishes match your search.</p>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function filterCat(catId,btn){
+  document.querySelectorAll('.cat-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  if(catId==='all'){
+    document.querySelectorAll('.cat-section').forEach(s=>s.style.display='');
+  } else {
+    document.querySelectorAll('.cat-section').forEach(s=>{
+      s.style.display=s.id===catId?'':'none';
+    });
+  }
+  window.scrollTo({top:120,behavior:'smooth'});
+}
+
+// FIX: there was previously no way for a customer to search the menu by
+// food name — they had to scroll through every category to find a dish.
+function searchFood(rawQuery) {
+  const query = rawQuery.trim().toLowerCase();
+  const clearBtn = document.getElementById('clear-search-btn');
+  clearBtn.style.display = query ? 'block' : 'none';
+
+  const catNav = document.querySelector('.cat-nav');
+  const sections = document.querySelectorAll('.cat-section');
+  let totalVisible = 0;
+
+  if (!query) {
+    // No active search: restore normal category-tab behaviour (back to "All").
+    catNav.style.opacity = '1';
+    catNav.style.pointerEvents = 'auto';
+    const allBtn = document.querySelector('.cat-btn');
+    if (allBtn) filterCat('all', allBtn);
+    document.getElementById('search-empty').style.display = 'none';
+    return;
+  }
+
+  // While actively searching, ignore the category filter and search everywhere.
+  catNav.style.opacity = '0.5';
+  catNav.style.pointerEvents = 'none';
+
+  sections.forEach(section => {
+    let visibleInSection = 0;
+    section.querySelectorAll('.food-card').forEach(card => {
+      const matches = (card.dataset.name || '').includes(query);
+      card.style.display = matches ? '' : 'none';
+      if (matches) visibleInSection++;
+    });
+    section.style.display = visibleInSection > 0 ? '' : 'none';
+    totalVisible += visibleInSection;
+  });
+
+  document.getElementById('search-empty').style.display = totalVisible === 0 ? 'block' : 'none';
+}
+
+function clearSearch() {
+  const input = document.getElementById('food-search');
+  input.value = '';
+  searchFood('');
+  input.focus();
+}
+</script>
+{% endblock %}
